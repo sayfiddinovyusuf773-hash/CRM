@@ -1,122 +1,159 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import React, { useState, useEffect } from 'react';
+import Navbar from './components/Navbar.jsx';
+import LoginPage from './pages/Login/LoginPage.jsx';
+import RegisterPage from './pages/Register/RegisterPage.jsx';
+import ForgotPasswordPage from './pages/ForgotPassword/ForgotPasswordPage.jsx';
+import ProfilePage from './pages/Profile/ProfilePage.jsx';
+import RoleManagementPage from './pages/RoleManagement/RoleManagementPage.jsx';
+import AccessControlPage from './pages/AccessControl/AccessControlPage.jsx';
+import { getStoredUser, isAuthenticated, clearAuthSession } from './utils/auth.js';
+import { ShieldAlert, ArrowLeft } from 'lucide-react';
 
-function App() {
-  const [count, setCount] = useState(0)
+export default function App() {
+  const [currentUser, setCurrentUser] = useState(getStoredUser());
+  const [currentPage, setCurrentPage] = useState('login');
+
+  useEffect(() => {
+    // Initial page assignment based on auth state
+    if (isAuthenticated()) {
+      setCurrentUser(getStoredUser());
+      setCurrentPage('profile');
+    } else {
+      setCurrentPage('login');
+    }
+
+    const handleAuthLogout = () => {
+      setCurrentUser(null);
+      setCurrentPage('login');
+    };
+
+    window.addEventListener('finora-auth-logout', handleAuthLogout);
+    return () => window.removeEventListener('finora-auth-logout', handleAuthLogout);
+  }, []);
+
+  const handleLoginSuccess = (user) => {
+    setCurrentUser(user);
+    // Redirect to profile
+    setCurrentPage('profile');
+  };
+
+  const handleLogout = async () => {
+    await clearAuthSession();
+    setCurrentUser(null);
+    setCurrentPage('login');
+  };
+
+  const handleUserUpdated = (updatedUser) => {
+    setCurrentUser(updatedUser);
+    localStorage.setItem('finora_user', JSON.stringify(updatedUser));
+  };
+
+  // If user is not authenticated, render Auth Pages
+  if (!currentUser || !isAuthenticated()) {
+    if (currentPage === 'register') {
+      return (
+        <RegisterPage
+          onLoginSuccess={handleLoginSuccess}
+          navigateTo={(page) => setCurrentPage(page)}
+        />
+      );
+    }
+    if (currentPage === 'forgot-password') {
+      return (
+        <ForgotPasswordPage
+          navigateTo={(page) => setCurrentPage(page)}
+        />
+      );
+    }
+    // Default to Login
+    return (
+      <LoginPage
+        onLoginSuccess={handleLoginSuccess}
+        navigateTo={(page) => setCurrentPage(page)}
+      />
+    );
+  }
+
+  // Guard for Role Management and Access Control
+  const canAccessRoles = currentUser.role === 'ADMIN' || currentUser.role === 'MANAGER';
+  const canAccessSecurity = currentUser.role === 'ADMIN' || currentUser.role === 'MANAGER';
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.jsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="finora-app-container">
+      {/* Global Header */}
+      <Navbar
+        user={currentUser}
+        currentPage={currentPage}
+        setCurrentPage={setCurrentPage}
+        onLogout={handleLogout}
+      />
 
-      <div className="ticks"></div>
+      {/* Main Content Area */}
+      <main className="finora-main-content">
+        {currentPage === 'profile' && (
+          <ProfilePage
+            user={currentUser}
+            onUserUpdated={handleUserUpdated}
+          />
+        )}
 
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+        {currentPage === 'roles' && (
+          canAccessRoles ? (
+            <RoleManagementPage user={currentUser} />
+          ) : (
+            <AccessDeniedBanner onBack={() => setCurrentPage('profile')} />
+          )
+        )}
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+        {currentPage === 'access-control' && (
+          canAccessSecurity ? (
+            <AccessControlPage user={currentUser} />
+          ) : (
+            <AccessDeniedBanner onBack={() => setCurrentPage('profile')} />
+          )
+        )}
+      </main>
+    </div>
+  );
 }
 
-export default App
+function AccessDeniedBanner({ onBack }) {
+  return (
+    <div className="finora-card animate-fade-in" style={{
+      maxWidth: '560px',
+      margin: '3rem auto',
+      textAlign: 'center',
+      padding: '3rem 2rem'
+    }}>
+      <div style={{
+        width: '56px',
+        height: '56px',
+        borderRadius: '12px',
+        backgroundColor: 'rgba(239, 68, 68, 0.12)',
+        color: '#F87171',
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        marginBottom: '1.25rem'
+      }}>
+        <ShieldAlert size={28} />
+      </div>
+
+      <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: '#F1F5F9', marginBottom: '0.5rem' }}>
+        403 — Ruxsat etilmagan
+      </h2>
+      <p style={{ fontSize: '0.875rem', color: '#94A3B8', marginBottom: '1.5rem', lineHeight: 1.5 }}>
+        Sizning profilingiz (EMPLOYEE) ushbu sahifaga kirish vakolatiga ega emas. Ushbu bo'lim faqat FINORA Administrator va Menejerlari uchun ajratilgan.
+      </p>
+
+      <button
+        type="button"
+        onClick={onBack}
+        className="btn-primary"
+      >
+        <ArrowLeft size={16} />
+        Mening profilimga qaytish
+      </button>
+    </div>
+  );
+}

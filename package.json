@@ -1,13 +1,17 @@
 {
-  "name": "crm",
+  "name": "finora-enterprise-access",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "server": "node backend/server.js",
+    "start": "node backend/server.js",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "db:init": "node database/migrations/init.js",
+    "test": "node tests/runAllTests.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

@@ -1,3 +1,11 @@
+# Environment and Backups
+.env
+*.sqlite
+database/backups/*
+!database/backups/.gitkeep
+src_backup_original/
+*.original.json
+
 # Logs
 logs
 *.log
